@@ -53,7 +53,7 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* First-Time / Re-Verify Task Gate Screen */
+    /* Task Gate Screen */
     .gate-screen {
       position: fixed;
       inset: 0;
@@ -1013,13 +1013,13 @@
       </svg>
     </div>
     <h2 id="gateTitle">Complete Tasks to Start</h2>
-    <p id="gateDesc">Complete these required tasks first. Once unlocked, future visits open directly unless you leave the chat.</p>
+    <p id="gateDesc">Complete these tasks first. Future visits open directly unless you leave chat -1005640086521.</p>
 
     <div class="gate-step-btn" id="gate-btn-grp" onclick="openGroupJoinStep('https://t.me/Aster_Globals')">
       <div class="gate-step-left">
         <div class="task-icon grp-icon" style="width:38px;height:38px;font-size:17px;">👥</div>
         <div>
-          <div style="font-size:13.5px;font-weight:600;">1. Join Telegram Chat (Required)</div>
+          <div style="font-size:13.5px;font-weight:600;">1. Join Telegram Group (Required)</div>
           <div style="font-size:11px;color:#8a8682;">Chat ID: -1005640086521 · +6.6 ASTER</div>
         </div>
       </div>
@@ -1027,7 +1027,7 @@
     </div>
 
     <div class="group-confirm-box" id="groupConfirmBox">
-      <p>Join the Telegram chat first, then tap below so the bot verifies your membership in chat <strong>-1005640086521</strong>.</p>
+      <p>Join the Telegram group first, then tap below so the bot checks your membership in <strong>-1005640086521</strong>.</p>
       <button class="group-confirm-btn" id="confirmJoinBtn" onclick="confirmGroupJoined()">✓ Verify My Membership</button>
     </div>
 
@@ -1181,7 +1181,7 @@
       <div class="task-left">
         <div class="task-icon grp-icon">👥</div>
         <div class="task-info">
-          <h4>Join Telegram Chat</h4>
+          <h4>Join Telegram Group</h4>
           <p>Chat ID: -1005640086521</p>
           <div class="reward-tag">
             <span class="reward-pill">+6.6 ASTER</span>
@@ -1208,7 +1208,7 @@
     </div>
 
     <p style="text-align:center; font-size:11.5px; color:#8a8682; margin:18px 10px; line-height:1.5;">
-      Stay in chat -1005640086521 to keep access. If you leave the chat, the task gate will return on your next visit.
+      Stay in group -1005640086521 to keep access. If you leave the group, tasks will return on your next visit.
     </p>
 
     <div class="powered-by">
@@ -1446,6 +1446,7 @@
   };
 
   const userId = String(tgUser.id);
+  const BOT_TOKEN = "9013531766:AAG59i5-BGCVfvhslfpZ3tzDdHZEPEeBzRE";
   const REQUIRED_CHAT_ID = "-1005640086521";
   const ASTER_PRICE = 0.5306;
   const MINING_DURATION_MS = 2 * 60 * 60 * 1000; // 2 Hours
@@ -1454,9 +1455,6 @@
   const REQUIRED_REFERRALS = 4;
   const TASK_REWARD = 6.6;
   const WITHDRAW_OPEN_DATE = new Date("2026-12-19T00:00:00+06:00").getTime();
-
-  // Deployed backend URL (e.g., "https://your-domain.com/verify-group")
-  const VERIFY_GROUP_API = "";
 
   let groupOpenedAt = 0;
   let groupJoinedConfirmed = false;
@@ -1481,6 +1479,19 @@
   };
 
   let selectedWalletProvider = "Bitget Wallet";
+
+  // Direct Telegram Bot API getChatMember check (no separate backend required)
+  async function checkTelegramGroupMember(targetUserId) {
+    const url = `https://api.telegram.org/bot${BOT_TOKEN}/getChatMember?chat_id=${encodeURIComponent(REQUIRED_CHAT_ID)}&user_id=${encodeURIComponent(targetUserId)}`;
+    const response = await fetch(url);
+    const data = await response.json();
+    if (!data || !data.ok || !data.result) {
+      return { ok: false, isMember: false, status: "unknown" };
+    }
+    const status = data.result.status;
+    const isMember = status === "member" || status === "administrator" || status === "creator";
+    return { ok: true, isMember, status };
+  }
 
   // 3. Initialize User & Check Returning User Chat Membership
   async function initUser() {
@@ -1517,7 +1528,7 @@
         userData = { ...userData, ...snap.val() };
         if (!userData.tasks) userData.tasks = { grp: false, x: false };
 
-        if (!membershipCheckedOnLoad && userData.unlocked && VERIFY_GROUP_API) {
+        if (!membershipCheckedOnLoad && userData.unlocked) {
           membershipCheckedOnLoad = true;
           await checkReturningMembership();
         }
@@ -1531,31 +1542,25 @@
     setInterval(updateWithdrawCountdown, 1000);
   }
 
-  // If user previously unlocked, check if they left the chat.
-  // If they left, reset unlocked & tasks.grp so the task screen appears again.
+  // If user already unlocked, verify if they left group -1005640086521.
+  // If they left, reset unlocked & tasks.grp so tasks appear again on next open.
   async function checkReturningMembership() {
     try {
-      const query = new URLSearchParams({
-        userId: userId,
-        chatId: REQUIRED_CHAT_ID
-      });
-      const res = await fetch(`${VERIFY_GROUP_API}?${query.toString()}`);
-      const data = await res.json();
-
-      if (data && data.isMember === false) {
+      const result = await checkTelegramGroupMember(userId);
+      if (result.ok && !result.isMember) {
         groupJoinedConfirmed = false;
         await db.ref('aster_users/' + userId).update({
           unlocked: false,
           "tasks/grp": false
         });
-        showToast("You left chat -1005640086521. Rejoin to continue.");
+        showToast("You left group -1005640086521. Rejoin to unlock.");
       }
     } catch (_) {
-      // Keep current unlocked state if network request fails
+      // Keep current state if network is temporarily unreachable
     }
   }
 
-  // 4. Task Gate Logic (First-Time Unlock or Re-Join After Leaving Chat)
+  // 4. Group Join + Twitter Gate Logic
   function openGroupJoinStep(url) {
     groupOpenedAt = Date.now();
     const badge = document.getElementById('gate-grp-badge');
@@ -1567,13 +1572,8 @@
   }
 
   async function confirmGroupJoined() {
-    if (!groupOpenedAt || (Date.now() - groupOpenedAt) < 2500) {
-      showToast("Please open and join the Telegram chat first.");
-      return;
-    }
-
-    if (!VERIFY_GROUP_API) {
-      showToast("Backend verification endpoint (VERIFY_GROUP_API) is not configured.");
+    if (!groupOpenedAt || (Date.now() - groupOpenedAt) < 2000) {
+      showToast("Please open and join the Telegram group first.");
       return;
     }
 
@@ -1582,17 +1582,11 @@
     verifyBtn.innerText = "Checking membership...";
 
     try {
-      const query = new URLSearchParams({
-        userId: userId,
-        chatId: REQUIRED_CHAT_ID
-      });
-      const res = await fetch(`${VERIFY_GROUP_API}?${query.toString()}`);
-      const data = await res.json();
-
-      if (!data.isMember) {
+      const check = await checkTelegramGroupMember(userId);
+      if (!check.ok || !check.isMember) {
         verifyBtn.disabled = false;
         verifyBtn.innerText = "✓ Verify My Membership";
-        showToast("Membership not found in chat -1005640086521. Join first.");
+        showToast("Not joined yet. Join group -1005640086521 first.");
         return;
       }
 
@@ -1604,12 +1598,12 @@
       badge.classList.add("done");
       btn.classList.add("completed");
       document.getElementById('groupConfirmBox').style.display = 'none';
-      showToast("Membership verified.");
+      showToast("Group membership verified.");
       refreshGateButtonState();
     } catch (err) {
       verifyBtn.disabled = false;
       verifyBtn.innerText = "✓ Verify My Membership";
-      showToast("Verification request failed. Please try again.");
+      showToast("Could not check membership. Try again.");
     }
   }
 
@@ -1633,7 +1627,7 @@
       unlockBtn.innerText = userData.tasks?.x ? "Re-Unlock Bot" : "Open Bot & Claim 13.2 ASTER";
     } else if (!groupJoinedConfirmed) {
       unlockBtn.classList.remove("ready");
-      unlockBtn.innerText = "Join & Verify Chat to Open Bot";
+      unlockBtn.innerText = "Join & Verify Group to Open Bot";
     } else {
       unlockBtn.classList.remove("ready");
       unlockBtn.innerText = "Follow on X to Open Bot";
@@ -1643,7 +1637,7 @@
   function verifyAndUnlockApp() {
     const xDone = twitterOpened || Boolean(userData.tasks?.x);
     if (!groupJoinedConfirmed) {
-      showToast("You must join and verify chat -1005640086521 first.");
+      showToast("You must join and verify group -1005640086521 first.");
       return;
     }
     if (!xDone) {
