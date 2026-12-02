@@ -6,7 +6,7 @@
   <title>ASTER Mining Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
+
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
@@ -45,18 +45,31 @@
       max-width: 440px;
       margin: 0 auto;
       padding: 14px 16px;
+      animation: fadeInApp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Mandatory Gate Screen */
+    @keyframes fadeInApp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* First-Time / Re-Verify Task Gate Screen */
     .gate-screen {
       position: fixed;
       inset: 0;
-      background: #070707;
+      background: radial-gradient(circle at top, #17130e 0%, #070707 70%);
       z-index: 500;
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .gate-screen.unlocking {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
     }
 
     .gate-card {
@@ -64,24 +77,38 @@
       max-width: 400px;
       background: #121110;
       border: 1px solid #2b251e;
-      border-radius: 20px;
+      border-radius: 22px;
       padding: 24px 18px;
       text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .gate-logo-ring {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #2b231b, #0e0c0a 75%);
+      border: 2px solid #8c6b48;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      box-shadow: 0 0 25px rgba(217, 167, 115, 0.2);
     }
 
     .gate-card h2 {
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 800;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
       background: linear-gradient(90deg, #ffffff 30%, #f5d1a6 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .gate-card p {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       line-height: 1.45;
     }
 
@@ -97,6 +124,12 @@
       color: #fff;
       margin-bottom: 12px;
       cursor: pointer;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .gate-step-btn.completed {
+      border-color: rgba(46, 204, 113, 0.45);
+      background: #121914;
     }
 
     .gate-step-left {
@@ -107,7 +140,7 @@
     }
 
     .gate-badge {
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 12px;
       font-size: 11px;
       font-weight: 700;
@@ -115,22 +148,62 @@
       color: var(--gold-light);
     }
 
+    .gate-badge.pending-join {
+      background: #2b2112;
+      color: #f39c12;
+    }
+
     .gate-badge.done {
       background: #142b1d;
       color: var(--green-usd);
     }
 
+    .group-confirm-box {
+      background: #171512;
+      border: 1px solid #382c1e;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      display: none;
+      text-align: left;
+    }
+
+    .group-confirm-box p {
+      font-size: 11.5px;
+      color: #d6d3d1;
+      margin-bottom: 10px;
+    }
+
+    .group-confirm-btn {
+      width: 100%;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(46, 204, 113, 0.45);
+      background: #142b1d;
+      color: #2ecc71;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .gate-continue-btn {
       width: 100%;
-      margin-top: 8px;
+      margin-top: 6px;
       padding: 14px;
       border: none;
       border-radius: 12px;
-      background: linear-gradient(90deg, #f5d1a6, #d9a773);
-      color: #140f0a;
+      background: #24211d;
+      color: #7c7772;
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .gate-continue-btn.ready {
+      background: linear-gradient(90deg, #f5d1a6, #d9a773);
+      color: #140f0a;
+      box-shadow: 0 6px 20px rgba(217, 167, 115, 0.28);
     }
 
     /* Top Header */
@@ -159,12 +232,6 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-    }
-
-    .avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
     }
 
     .user-details h4 {
@@ -315,7 +382,7 @@
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #2b231b, #0e0c0a 75%);
       border: 6px solid #8c6b48;
-      box-shadow: 0 0 35px rgba(217, 167, 115, 0.14), inset 0 0 18px rgba(0,0,0,0.85);
+      box-shadow: 0 0 35px rgba(217, 167, 115, 0.14), inset 0 0 18px rgba(0, 0, 0, 0.85);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -471,10 +538,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 7px;
       font-size: 12px;
       color: var(--text-muted);
       margin-top: 18px;
+    }
+
+    .bitget-mini-badge {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      background: #00f0ff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     /* Section Titles */
@@ -514,17 +592,17 @@
     }
 
     .task-icon {
-      width: 44px;
-      height: 44px;
+      width: 42px;
+      height: 42px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 19px;
       flex-shrink: 0;
     }
 
-    .tg-icon { background: #162630; color: #29b6f6; }
+    .grp-icon { background: #132922; color: #2ecc71; }
     .x-icon { background: #1a1a1a; color: #ffffff; border: 1px solid #2c2c2c; }
 
     .task-info h4 {
@@ -796,13 +874,14 @@
     }
 
     .wallet-logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
+      flex-shrink: 0;
     }
 
     /* Bottom Navigation */
@@ -854,7 +933,7 @@
     .modal-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.8);
+      background: rgba(0, 0, 0, 0.82);
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -879,6 +958,7 @@
       font-size: 12px;
       color: var(--text-muted);
       margin-bottom: 14px;
+      line-height: 1.45;
     }
 
     .modal-input {
@@ -888,7 +968,7 @@
       background: #0b0a0a;
       border: 1px solid #2c2824;
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       margin-bottom: 14px;
       outline: none;
     }
@@ -907,6 +987,7 @@
       font-size: 12.5px;
       z-index: 600;
       display: none;
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -914,35 +995,54 @@
 
 <div class="toast" id="toast">Copied!</div>
 
-<!-- Mandatory Channel & X Gate Before App Opens -->
+<!-- First-Time Setup / Re-Join Task Gate Screen -->
 <div class="gate-screen" id="gateScreen">
   <div class="gate-card">
-    <h2>Join to Unlock ASTER</h2>
-    <p>Open the channel and X page first. Once both are completed, the app unlocks and rewards are added to your balance.</p>
+    <div class="gate-logo-ring">
+      <svg width="30" height="30" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="gateCoinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f3d0a8"/>
+            <stop offset="100%" stop-color="#b58352"/>
+          </linearGradient>
+        </defs>
+        <path d="M47 12 A38 38 0 0 0 12 47 L30 47 Q47 47 47 30 Z" fill="url(#gateCoinGrad)"/>
+        <path d="M53 12 L53 30 Q53 47 70 47 L88 47 A38 38 0 0 0 53 12 Z" fill="url(#gateCoinGrad)"/>
+        <path d="M12 53 A38 38 0 0 0 47 88 L47 70 Q47 53 30 53 Z" fill="url(#gateCoinGrad)"/>
+        <path d="M70 53 Q53 53 53 70 L53 88 A38 38 0 0 0 88 53 Z" fill="url(#gateCoinGrad)"/>
+      </svg>
+    </div>
+    <h2 id="gateTitle">Complete Tasks to Start</h2>
+    <p id="gateDesc">Complete these required tasks first. Once unlocked, future visits open directly unless you leave the chat.</p>
 
-    <div class="gate-step-btn" onclick="openGateStep('tg', 'https://t.me/Aster_Globals')">
+    <div class="gate-step-btn" id="gate-btn-grp" onclick="openGroupJoinStep('https://t.me/Aster_Globals')">
       <div class="gate-step-left">
-        <div class="task-icon tg-icon" style="width:38px;height:38px;font-size:17px;">✈️</div>
+        <div class="task-icon grp-icon" style="width:38px;height:38px;font-size:17px;">👥</div>
         <div>
-          <div style="font-size:13.5px;font-weight:600;">Join Telegram Channel</div>
-          <div style="font-size:11px;color:#8a8682;">@Aster_Globals · +6.6 ASTER</div>
+          <div style="font-size:13.5px;font-weight:600;">1. Join Telegram Chat (Required)</div>
+          <div style="font-size:11px;color:#8a8682;">Chat ID: -1005640086521 · +6.6 ASTER</div>
         </div>
       </div>
-      <span class="gate-badge" id="gate-tg-badge">Join</span>
+      <span class="gate-badge" id="gate-grp-badge">Join</span>
     </div>
 
-    <div class="gate-step-btn" onclick="openGateStep('x', 'https://x.com/Aster_DEX')">
+    <div class="group-confirm-box" id="groupConfirmBox">
+      <p>Join the Telegram chat first, then tap below so the bot verifies your membership in chat <strong>-1005640086521</strong>.</p>
+      <button class="group-confirm-btn" id="confirmJoinBtn" onclick="confirmGroupJoined()">✓ Verify My Membership</button>
+    </div>
+
+    <div class="gate-step-btn" id="gate-btn-x" onclick="openTwitterStep('https://x.com/Aster_DEX')">
       <div class="gate-step-left">
         <div class="task-icon x-icon" style="width:38px;height:38px;font-size:17px;">𝕏</div>
         <div>
-          <div style="font-size:13.5px;font-weight:600;">Follow & Like Aster on X</div>
+          <div style="font-size:13.5px;font-weight:600;">2. Follow Aster on X</div>
           <div style="font-size:11px;color:#8a8682;">@Aster_DEX · +6.6 ASTER</div>
         </div>
       </div>
       <span class="gate-badge" id="gate-x-badge">Follow</span>
     </div>
 
-    <button class="gate-continue-btn" onclick="verifyAndUnlockApp()">Open Bot & Claim 13.2 ASTER</button>
+    <button class="gate-continue-btn" id="gateUnlockBtn" onclick="verifyAndUnlockApp()">Complete Tasks to Open Bot</button>
   </div>
 </div>
 
@@ -970,7 +1070,7 @@
 
   <!-- HOME PAGE -->
   <div id="page-home" class="page active">
-    <div class="setup-banner" id="setupBanner" onclick="openWalletModal('Wallet')">
+    <div class="setup-banner" id="setupBanner" onclick="openWalletModal('Bitget Wallet')">
       <div class="setup-left">
         <div class="setup-icon">💳</div>
         <div>
@@ -988,7 +1088,7 @@
     </div>
 
     <div class="coin-wrapper">
-      <div class="aster-coin" onclick="showToast('Mining session active!')">
+      <div class="aster-coin" onclick="showToast('Mining session is active.')">
         <svg width="88" height="88" viewBox="0 0 100 100">
           <defs>
             <linearGradient id="coinGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -1047,8 +1147,8 @@
       </div>
 
       <div class="stat-row">
-        <span>Referrals</span>
-        <strong id="goalRefText">0/3</strong>
+        <span>Valid Referrals (Wallet Connected)</span>
+        <strong id="goalRefText">0/4</strong>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="goalRefBar" style="width:0%;"></div>
@@ -1060,7 +1160,13 @@
     </div>
 
     <div class="powered-by">
-      <span style="color:#00e5ff; font-weight:800;">❖</span> Powered by Bitget Wallet
+      <span class="bitget-mini-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+          <path d="M10.5 4L4 10.5L10.5 17H14.5L8 10.5L14.5 4H10.5Z" fill="#070707"/>
+          <path d="M13.5 20L20 13.5L13.5 7H9.5L16 13.5L9.5 20H13.5Z" fill="#070707"/>
+        </svg>
+      </span>
+      Powered by Bitget Wallet
     </div>
   </div>
 
@@ -1068,29 +1174,29 @@
   <div id="page-tasks" class="page">
     <div class="page-title">
       <h2>Tasks</h2>
-      <p id="tasksSubtitle">Complete tasks to earn extra ASTER.</p>
+      <p id="tasksSubtitle">Complete Telegram and X tasks to earn extra ASTER.</p>
     </div>
 
-    <div class="task-card" onclick="openTaskLink('tg', 'https://t.me/Aster_Globals')">
+    <div class="task-card" onclick="openTaskLink('grp', 'https://t.me/Aster_Globals')">
       <div class="task-left">
-        <div class="task-icon tg-icon">✈️</div>
+        <div class="task-icon grp-icon">👥</div>
         <div class="task-info">
-          <h4>Join Telegram Channel</h4>
-          <p>@Aster_Globals</p>
+          <h4>Join Telegram Chat</h4>
+          <p>Chat ID: -1005640086521</p>
           <div class="reward-tag">
             <span class="reward-pill">+6.6 ASTER</span>
             <span style="color:#8a8682;">≈ $3.50</span>
           </div>
         </div>
       </div>
-      <div id="task-tg-status" class="task-go">Start</div>
+      <div id="task-grp-status" class="task-go">Join</div>
     </div>
 
     <div class="task-card" onclick="openTaskLink('x', 'https://x.com/Aster_DEX')">
       <div class="task-left">
         <div class="task-icon x-icon">𝕏</div>
         <div class="task-info">
-          <h4>Follow & Like Aster on X</h4>
+          <h4>Follow Aster on X</h4>
           <p>@Aster_DEX</p>
           <div class="reward-tag">
             <span class="reward-pill">+6.6 ASTER</span>
@@ -1098,15 +1204,21 @@
           </div>
         </div>
       </div>
-      <div id="task-x-status" class="task-go">Start</div>
+      <div id="task-x-status" class="task-go">Follow</div>
     </div>
 
     <p style="text-align:center; font-size:11.5px; color:#8a8682; margin:18px 10px; line-height:1.5;">
-      Membership is verified on our side. Leaving a channel after claiming may reverse the reward.
+      Stay in chat -1005640086521 to keep access. If you leave the chat, the task gate will return on your next visit.
     </p>
 
     <div class="powered-by">
-      <span style="color:#00e5ff; font-weight:800;">❖</span> Powered by Bitget Wallet
+      <span class="bitget-mini-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+          <path d="M10.5 4L4 10.5L10.5 17H14.5L8 10.5L14.5 4H10.5Z" fill="#070707"/>
+          <path d="M13.5 20L20 13.5L13.5 7H9.5L16 13.5L9.5 20H13.5Z" fill="#070707"/>
+        </svg>
+      </span>
+      Powered by Bitget Wallet
     </div>
   </div>
 
@@ -1114,25 +1226,25 @@
   <div id="page-refer" class="page">
     <div class="page-title">
       <h2>Invite friends</h2>
-      <p>Your link works forever. There is no cap.</p>
+      <p>Your referral link never expires and has no cap.</p>
     </div>
 
     <div class="refer-hero-card">
       <div class="gift-box">🎁</div>
-      <small>FOR EVERY FRIEND</small>
+      <small>FOR EVERY VALID FRIEND</small>
       <h2>+19 ASTER</h2>
-      <div class="usd-val" style="margin-bottom:0;">≈ $10.08 per referral</div>
+      <div class="usd-val" style="margin-bottom:0;">≈ $10.08 per valid referral</div>
     </div>
 
     <div class="refer-stats-grid">
       <div class="refer-stat-box">
-        <div style="color:#8a8682;">👥</div>
+        <div style="color:#2ecc71;">👥</div>
         <h3 id="refFriendsCount">0</h3>
-        <span>FRIENDS</span>
+        <span>VALID FRIENDS</span>
       </div>
       <div class="refer-stat-box">
-        <div style="color:#8a8682;">🕒</div>
-        <h3>0</h3>
+        <div style="color:#f39c12;">🕒</div>
+        <h3 id="refPendingCount">0</h3>
         <span>PENDING</span>
       </div>
       <div class="refer-stat-box">
@@ -1155,20 +1267,26 @@
       <small style="font-size:10px; color:#8a8682; letter-spacing:0.8px; font-weight:600;">HOW IT WORKS</small>
       <div class="how-step">
         <div class="step-num">1</div>
-        <div>Send your link to a friend.</div>
+        <div>Share your invite link with friends.</div>
       </div>
       <div class="how-step">
         <div class="step-num">2</div>
-        <div>They open the app and join our channel, group and X.</div>
+        <div>They complete the required tasks, unlock the app, and connect a wallet address.</div>
       </div>
       <div class="how-step">
         <div class="step-num">3</div>
-        <div>Once all 3 are done, your 19 ASTER lands.</div>
+        <div>Once their wallet is saved, they count as a Valid Referral and +19 ASTER is credited.</div>
       </div>
     </div>
 
     <div class="powered-by">
-      <span style="color:#00e5ff; font-weight:800;">❖</span> Powered by Bitget Wallet
+      <span class="bitget-mini-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+          <path d="M10.5 4L4 10.5L10.5 17H14.5L8 10.5L14.5 4H10.5Z" fill="#070707"/>
+          <path d="M13.5 20L20 13.5L13.5 7H9.5L16 13.5L9.5 20H13.5Z" fill="#070707"/>
+        </svg>
+      </span>
+      Powered by Bitget Wallet
     </div>
   </div>
 
@@ -1213,26 +1331,42 @@
 
     <div class="wallet-connect-item" onclick="openWalletModal('Trust Wallet')">
       <div class="wallet-brand">
-        <div class="wallet-logo" style="background:#10223b; color:#3375bb;">🛡️</div>
+        <div class="wallet-logo" style="background:#10223b;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.7 12 23C16.6 21.7 20 16.8 20 11.5V5.5L12 2Z" fill="#3375BB"/>
+            <path d="M12 4.2V20.7C15.5 19.5 18 15.7 18 11.5V6.8L12 4.2Z" fill="#4B91E2"/>
+          </svg>
+        </div>
         <span>Trust Wallet</span>
       </div>
       <span id="trustStatus" style="font-size:12px; color:#f5d1a6; font-weight:600;">Connect ›</span>
     </div>
 
-    <div class="wallet-connect-item" onclick="openWalletModal('Bitget')">
+    <div class="wallet-connect-item" onclick="openWalletModal('Bitget Wallet')">
       <div class="wallet-brand">
-        <div class="wallet-logo" style="background:#0f2b30; color:#00f0ff;">❖</div>
-        <span>Bitget</span>
+        <div class="wallet-logo" style="background:#00f0ff;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <path d="M10.5 4L4 10.5L10.5 17H14.5L8 10.5L14.5 4H10.5Z" fill="#070707"/>
+            <path d="M13.5 20L20 13.5L13.5 7H9.5L16 13.5L9.5 20H13.5Z" fill="#070707"/>
+          </svg>
+        </div>
+        <span>Bitget Wallet</span>
       </div>
       <span id="bitgetStatus" style="font-size:12px; color:#f5d1a6; font-weight:600;">Connect ›</span>
     </div>
 
     <p style="text-align:center; font-size:11px; color:#8a8682; margin:16px 8px; line-height:1.4;">
-      🛡️ We only ever ask for a public address. Never share a seed phrase or private key with anyone, including us.
+      🛡️ We only ever ask for a public receiving address. Never share a seed phrase or private key with anyone.
     </p>
 
     <div class="powered-by">
-      <span style="color:#00e5ff; font-weight:800;">❖</span> Powered by Bitget Wallet
+      <span class="bitget-mini-badge">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
+          <path d="M10.5 4L4 10.5L10.5 17H14.5L8 10.5L14.5 4H10.5Z" fill="#070707"/>
+          <path d="M13.5 20L20 13.5L13.5 7H9.5L16 13.5L9.5 20H13.5Z" fill="#070707"/>
+        </svg>
+      </span>
+      Powered by Bitget Wallet
     </div>
   </div>
 </div>
@@ -1260,12 +1394,25 @@
 </div>
 
 <!-- Wallet Connect Modal -->
-<div class="modal-overlay" id="walletModal" onclick="closeWalletModal(event)">
+<div class="modal-overlay" id="walletModal" onclick="closeWalletModal()">
   <div class="modal-sheet" onclick="event.stopPropagation()">
     <h3 id="modalTitle">Connect Wallet</h3>
-    <p>Paste your public ASTER / SOL receiving address below.</p>
+    <p>Paste your public ASTER / SOL receiving address below to connect your wallet.</p>
     <input type="text" class="modal-input" id="walletAddressInput" placeholder="Enter wallet public address..." />
     <button class="withdraw-btn" style="margin:0;" onclick="saveWalletAddress()">Save Wallet Address</button>
+  </div>
+</div>
+
+<!-- Withdraw 4 Referrals + Referral Link Modal -->
+<div class="modal-overlay" id="withdrawRefModal" onclick="closeWithdrawRefModal()">
+  <div class="modal-sheet" onclick="event.stopPropagation()">
+    <h3>4 Valid Referrals Required</h3>
+    <p id="withdrawModalDesc">You need 4 valid referrals who have connected a wallet to withdraw. Share your referral link below:</p>
+    <input type="text" class="modal-input" id="modalInviteLink" readonly value="https://t.me/AsterMiningsBot/app" />
+    <div class="refer-btn-row">
+      <button class="btn-copy" onclick="copyInviteLink()">📋 Copy Link</button>
+      <button class="btn-share" onclick="shareInviteLink()">📤 Share Link</button>
+    </div>
   </div>
 </div>
 
@@ -1299,16 +1446,22 @@
   };
 
   const userId = String(tgUser.id);
+  const REQUIRED_CHAT_ID = "-1005640086521";
   const ASTER_PRICE = 0.5306;
   const MINING_DURATION_MS = 2 * 60 * 60 * 1000; // 2 Hours
   const MINING_REWARD = 56;
   const REF_REWARD = 19;
+  const REQUIRED_REFERRALS = 4;
   const TASK_REWARD = 6.6;
-  const CHANNEL_URL = "https://t.me/Aster_Globals";
-  const X_URL = "https://x.com/Aster_DEX";
   const WITHDRAW_OPEN_DATE = new Date("2026-12-19T00:00:00+06:00").getTime();
 
-  let gateClicked = { tg: false, x: false };
+  // Deployed backend URL (e.g., "https://your-domain.com/verify-group")
+  const VERIFY_GROUP_API = "";
+
+  let groupOpenedAt = 0;
+  let groupJoinedConfirmed = false;
+  let twitterOpened = false;
+  let membershipCheckedOnLoad = false;
 
   let userData = {
     name: tgUser.first_name || "Telegram User",
@@ -1317,25 +1470,29 @@
     minedToday: 0,
     miningStart: Date.now(),
     referrals: 0,
+    pendingReferrals: 0,
     refEarned: 0,
     referredBy: null,
+    referralCredited: false,
     unlocked: false,
-    tasks: { tg: false, x: false },
+    tasks: { grp: false, x: false },
     walletType: "",
     walletAddress: ""
   };
 
-  let selectedWalletProvider = "Trust Wallet";
+  let selectedWalletProvider = "Bitget Wallet";
 
-  // 3. Initialize User in Firebase & Referral Check
+  // 3. Initialize User & Check Returning User Chat Membership
   async function initUser() {
     const displayName = tgUser.first_name || "Telegram User";
     const displayHandle = tgUser.username ? `@${tgUser.username}` : `@user_${userId}`;
+    const refLink = `https://t.me/AsterMiningsBot/app?startapp=${userId}`;
 
     document.getElementById('userName').innerText = displayName;
     document.getElementById('userHandle').innerText = displayHandle;
     document.getElementById('userAvatar').innerText = displayName.charAt(0).toUpperCase();
-    document.getElementById('inviteLinkInput').value = `https://t.me/AsterMiningsBot/app?startapp=${userId}`;
+    document.getElementById('inviteLinkInput').value = refLink;
+    document.getElementById('modalInviteLink').value = refLink;
 
     const userRef = db.ref('aster_users/' + userId);
     const snapshot = await userRef.once('value');
@@ -1347,9 +1504,7 @@
         const referrerRef = db.ref('aster_users/' + startParam);
         referrerRef.transaction((refUser) => {
           if (refUser) {
-            refUser.balance = (refUser.balance || 0) + REF_REWARD;
-            refUser.referrals = (refUser.referrals || 0) + 1;
-            refUser.refEarned = (refUser.refEarned || 0) + REF_REWARD;
+            refUser.pendingReferrals = (refUser.pendingReferrals || 0) + 1;
           }
           return refUser;
         });
@@ -1357,10 +1512,16 @@
       await userRef.set(userData);
     }
 
-    userRef.on('value', (snap) => {
+    userRef.on('value', async (snap) => {
       if (snap.exists()) {
         userData = { ...userData, ...snap.val() };
-        if (!userData.tasks) userData.tasks = { tg: false, x: false };
+        if (!userData.tasks) userData.tasks = { grp: false, x: false };
+
+        if (!membershipCheckedOnLoad && userData.unlocked && VERIFY_GROUP_API) {
+          membershipCheckedOnLoad = true;
+          await checkReturningMembership();
+        }
+
         checkGateStatus();
         updateUI();
       }
@@ -1370,32 +1531,132 @@
     setInterval(updateWithdrawCountdown, 1000);
   }
 
-  // 4. Mandatory Channel & X Gate Logic
-  function openGateStep(type, url) {
-    gateClicked[type] = true;
-    const badge = document.getElementById(`gate-${type}-badge`);
-    badge.innerText = "Opened ✓";
-    badge.classList.add("done");
+  // If user previously unlocked, check if they left the chat.
+  // If they left, reset unlocked & tasks.grp so the task screen appears again.
+  async function checkReturningMembership() {
+    try {
+      const query = new URLSearchParams({
+        userId: userId,
+        chatId: REQUIRED_CHAT_ID
+      });
+      const res = await fetch(`${VERIFY_GROUP_API}?${query.toString()}`);
+      const data = await res.json();
 
-    if (url.includes("t.me")) {
-      tg.openTelegramLink(url);
+      if (data && data.isMember === false) {
+        groupJoinedConfirmed = false;
+        await db.ref('aster_users/' + userId).update({
+          unlocked: false,
+          "tasks/grp": false
+        });
+        showToast("You left chat -1005640086521. Rejoin to continue.");
+      }
+    } catch (_) {
+      // Keep current unlocked state if network request fails
+    }
+  }
+
+  // 4. Task Gate Logic (First-Time Unlock or Re-Join After Leaving Chat)
+  function openGroupJoinStep(url) {
+    groupOpenedAt = Date.now();
+    const badge = document.getElementById('gate-grp-badge');
+    badge.innerText = "Pending...";
+    badge.classList.add("pending-join");
+
+    document.getElementById('groupConfirmBox').style.display = 'block';
+    tg.openTelegramLink(url);
+  }
+
+  async function confirmGroupJoined() {
+    if (!groupOpenedAt || (Date.now() - groupOpenedAt) < 2500) {
+      showToast("Please open and join the Telegram chat first.");
+      return;
+    }
+
+    if (!VERIFY_GROUP_API) {
+      showToast("Backend verification endpoint (VERIFY_GROUP_API) is not configured.");
+      return;
+    }
+
+    const verifyBtn = document.getElementById('confirmJoinBtn');
+    verifyBtn.disabled = true;
+    verifyBtn.innerText = "Checking membership...";
+
+    try {
+      const query = new URLSearchParams({
+        userId: userId,
+        chatId: REQUIRED_CHAT_ID
+      });
+      const res = await fetch(`${VERIFY_GROUP_API}?${query.toString()}`);
+      const data = await res.json();
+
+      if (!data.isMember) {
+        verifyBtn.disabled = false;
+        verifyBtn.innerText = "✓ Verify My Membership";
+        showToast("Membership not found in chat -1005640086521. Join first.");
+        return;
+      }
+
+      groupJoinedConfirmed = true;
+      const badge = document.getElementById('gate-grp-badge');
+      const btn = document.getElementById('gate-btn-grp');
+      badge.innerText = "Verified ✓";
+      badge.classList.remove("pending-join");
+      badge.classList.add("done");
+      btn.classList.add("completed");
+      document.getElementById('groupConfirmBox').style.display = 'none';
+      showToast("Membership verified.");
+      refreshGateButtonState();
+    } catch (err) {
+      verifyBtn.disabled = false;
+      verifyBtn.innerText = "✓ Verify My Membership";
+      showToast("Verification request failed. Please try again.");
+    }
+  }
+
+  function openTwitterStep(url) {
+    twitterOpened = true;
+    const badge = document.getElementById('gate-x-badge');
+    const btn = document.getElementById('gate-btn-x');
+    badge.innerText = "Done ✓";
+    badge.classList.add("done");
+    btn.classList.add("completed");
+    tg.openLink(url);
+    refreshGateButtonState();
+  }
+
+  function refreshGateButtonState() {
+    const unlockBtn = document.getElementById('gateUnlockBtn');
+    const xDone = twitterOpened || Boolean(userData.tasks?.x);
+
+    if (groupJoinedConfirmed && xDone) {
+      unlockBtn.classList.add("ready");
+      unlockBtn.innerText = userData.tasks?.x ? "Re-Unlock Bot" : "Open Bot & Claim 13.2 ASTER";
+    } else if (!groupJoinedConfirmed) {
+      unlockBtn.classList.remove("ready");
+      unlockBtn.innerText = "Join & Verify Chat to Open Bot";
     } else {
-      tg.openLink(url);
+      unlockBtn.classList.remove("ready");
+      unlockBtn.innerText = "Follow on X to Open Bot";
     }
   }
 
   function verifyAndUnlockApp() {
-    if (!gateClicked.tg || !gateClicked.x) {
-      showToast("Please open both Channel & X first!");
+    const xDone = twitterOpened || Boolean(userData.tasks?.x);
+    if (!groupJoinedConfirmed) {
+      showToast("You must join and verify chat -1005640086521 first.");
+      return;
+    }
+    if (!xDone) {
+      showToast("Please follow Aster on X first.");
       return;
     }
 
     let addedReward = 0;
     const updates = { unlocked: true };
 
-    if (!userData.tasks?.tg) {
+    if (!userData.tasks?.grp) {
       addedReward += TASK_REWARD;
-      updates["tasks/tg"] = true;
+      updates["tasks/grp"] = true;
     }
     if (!userData.tasks?.x) {
       addedReward += TASK_REWARD;
@@ -1404,18 +1665,32 @@
 
     updates.balance = Number(userData.balance || 0) + addedReward;
 
+    const gateEl = document.getElementById('gateScreen');
+    gateEl.classList.add('unlocking');
+
     db.ref('aster_users/' + userId).update(updates).then(() => {
-      showAppContent();
-      if (addedReward > 0) {
-        showToast(`Unlocked! +${addedReward.toFixed(1)} ASTER added`);
-      }
+      setTimeout(() => {
+        showAppContent();
+        if (addedReward > 0) {
+          showToast(`Unlocked! +${addedReward.toFixed(1)} ASTER credited.`);
+        } else {
+          showToast("Welcome back! Bot unlocked.");
+        }
+      }, 420);
     });
   }
 
   function checkGateStatus() {
-    if (userData.unlocked && userData.tasks?.tg && userData.tasks?.x) {
+    if (userData.unlocked && userData.tasks?.grp) {
       showAppContent();
     } else {
+      if (userData.tasks?.x) {
+        twitterOpened = true;
+        document.getElementById('gate-x-badge').innerText = "Done ✓";
+        document.getElementById('gate-x-badge').classList.add("done");
+        document.getElementById('gate-btn-x').classList.add("completed");
+      }
+      refreshGateButtonState();
       document.getElementById('gateScreen').style.display = 'flex';
       document.getElementById('mainApp').style.display = 'none';
       document.getElementById('bottomNav').style.display = 'none';
@@ -1423,7 +1698,9 @@
   }
 
   function showAppContent() {
-    document.getElementById('gateScreen').style.display = 'none';
+    const gateEl = document.getElementById('gateScreen');
+    gateEl.classList.remove('unlocking');
+    gateEl.style.display = 'none';
     document.getElementById('mainApp').style.display = 'block';
     document.getElementById('bottomNav').style.display = 'flex';
   }
@@ -1443,28 +1720,36 @@
     document.getElementById('minedTodayText').innerText = `${minedToday}/56`;
     document.getElementById('minedTodayBar').style.width = `${Math.min((minedToday / 56) * 100, 100)}%`;
 
-    const refs = Number(userData.referrals || 0);
+    const validRefs = Number(userData.referrals || 0);
+    const pendingRefs = Number(userData.pendingReferrals || 0);
+
     document.getElementById('goalBalText').innerText = `${Math.floor(bal)}/50`;
     document.getElementById('goalBalBar').style.width = `${Math.min((bal / 50) * 100, 100)}%`;
-    document.getElementById('goalRefText').innerText = `${refs}/3`;
-    document.getElementById('goalRefBar').style.width = `${Math.min((refs / 3) * 100, 100)}%`;
+    document.getElementById('goalRefText').innerText = `${validRefs}/${REQUIRED_REFERRALS}`;
+    document.getElementById('goalRefBar').style.width = `${Math.min((validRefs / REQUIRED_REFERRALS) * 100, 100)}%`;
 
-    document.getElementById('refFriendsCount').innerText = refs;
+    document.getElementById('refFriendsCount').innerText = validRefs;
+    document.getElementById('refPendingCount').innerText = pendingRefs;
     document.getElementById('refEarnedCount').innerText = userData.refEarned || 0;
 
-    if (userData.tasks.tg) {
-      const el = document.getElementById('task-tg-status');
+    if (userData.tasks.grp) {
+      const el = document.getElementById('task-grp-status');
       el.className = 'task-check';
       el.innerText = '✓';
+    } else {
+      const el = document.getElementById('task-grp-status');
+      el.className = 'task-go';
+      el.innerText = 'Join';
     }
+
     if (userData.tasks.x) {
       const el = document.getElementById('task-x-status');
       el.className = 'task-check';
       el.innerText = '✓';
     }
-    if (userData.tasks.tg && userData.tasks.x) {
+    if (userData.tasks.grp && userData.tasks.x) {
       document.getElementById('dot-tasks').style.display = 'none';
-      document.getElementById('tasksSubtitle').innerText = 'All done. New tasks are added every week.';
+      document.getElementById('tasksSubtitle').innerText = 'All tasks completed. Check back weekly for new tasks.';
     }
 
     if (userData.walletAddress) {
@@ -1473,8 +1758,10 @@
       document.getElementById('dot-wallet').style.display = 'none';
       if (userData.walletType === 'Trust Wallet') {
         document.getElementById('trustStatus').innerText = shortAddr;
-      } else if (userData.walletType === 'Bitget') {
+        document.getElementById('bitgetStatus').innerText = 'Connect ›';
+      } else {
         document.getElementById('bitgetStatus').innerText = shortAddr;
+        document.getElementById('trustStatus').innerText = 'Connect ›';
       }
     }
   }
@@ -1489,7 +1776,7 @@
     document.getElementById('miningProgressBar').style.width = `${pct}%`;
 
     if (remaining <= 0) {
-      document.getElementById('miningStatusText').innerText = 'Mining completed!';
+      document.getElementById('miningStatusText').innerText = 'Mining completed';
       document.getElementById('miningTimer').innerText = 'Ready';
       document.getElementById('claimMiningBtn').style.display = 'block';
     } else {
@@ -1508,7 +1795,7 @@
       minedToday: MINING_REWARD,
       miningStart: Date.now()
     });
-    showToast(`+${MINING_REWARD} ASTER collected!`);
+    showToast(`+${MINING_REWARD} ASTER collected.`);
   }
 
   // 7. Tasks Page Link Handler
@@ -1524,7 +1811,7 @@
         balance: newBal,
         [`tasks/${key}`]: true
       });
-      showToast(`+${TASK_REWARD} ASTER added!`);
+      showToast(`+${TASK_REWARD} ASTER credited.`);
     }
   }
 
@@ -1532,16 +1819,16 @@
   function copyInviteLink() {
     const link = document.getElementById('inviteLinkInput').value;
     navigator.clipboard.writeText(link);
-    showToast('Invite link copied!');
+    showToast('Referral link copied.');
   }
 
   function shareInviteLink() {
     const link = document.getElementById('inviteLinkInput').value;
-    const text = encodeURIComponent("Mine ASTER tokens with me and earn free crypto!");
+    const text = encodeURIComponent("Mine ASTER tokens with me and earn free crypto rewards!");
     tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`);
   }
 
-  // 9. Wallet Modal & 19 December Withdraw Check
+  // 9. Wallet Modal & Valid Referral Credit on Wallet Save
   function openWalletModal(provider) {
     selectedWalletProvider = provider;
     document.getElementById('modalTitle').innerText = `Connect ${provider}`;
@@ -1555,16 +1842,33 @@
 
   function saveWalletAddress() {
     const addr = document.getElementById('walletAddressInput').value.trim();
-    if (addr.length < 10) {
-      showToast('Please enter a valid address');
+    if (addr.length < 15) {
+      showToast('Please enter a valid public wallet address.');
       return;
     }
-    db.ref('aster_users/' + userId).update({
+
+    const userUpdates = {
       walletType: selectedWalletProvider,
       walletAddress: addr
-    });
+    };
+
+    if (userData.referredBy && !userData.referralCredited) {
+      userUpdates.referralCredited = true;
+      const referrerRef = db.ref('aster_users/' + userData.referredBy);
+      referrerRef.transaction((refUser) => {
+        if (refUser) {
+          refUser.balance = (refUser.balance || 0) + REF_REWARD;
+          refUser.referrals = (refUser.referrals || 0) + 1;
+          refUser.pendingReferrals = Math.max((refUser.pendingReferrals || 1) - 1, 0);
+          refUser.refEarned = (refUser.refEarned || 0) + REF_REWARD;
+        }
+        return refUser;
+      });
+    }
+
+    db.ref('aster_users/' + userId).update(userUpdates);
     document.getElementById('walletModal').style.display = 'none';
-    showToast(`${selectedWalletProvider} connected!`);
+    showToast(`${selectedWalletProvider} connected.`);
   }
 
   function updateWithdrawCountdown() {
@@ -1572,7 +1876,7 @@
     const diff = WITHDRAW_OPEN_DATE - now;
     const el = document.getElementById('withdrawCountdownText');
     if (diff <= 0) {
-      el.innerText = 'Withdrawals are now open!';
+      el.innerText = 'Withdrawals are now open.';
     } else {
       const days = Math.floor(diff / (1000 * 60 * 60 * 24));
       const hrs = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -1580,25 +1884,44 @@
     }
   }
 
+  function openWithdrawRefModal(currentRefs) {
+    const link = `https://t.me/AsterMiningsBot/app?startapp=${userId}`;
+    document.getElementById('modalInviteLink').value = link;
+    document.getElementById('withdrawModalDesc').innerText =
+      `You need 4 valid referrals who have connected a wallet to withdraw (${currentRefs}/4 completed). Share your referral link below:`;
+    document.getElementById('withdrawRefModal').style.display = 'flex';
+  }
+
+  function closeWithdrawRefModal() {
+    document.getElementById('withdrawRefModal').style.display = 'none';
+  }
+
   function handleWithdraw() {
+    const validRefs = Number(userData.referrals || 0);
+    if (validRefs < REQUIRED_REFERRALS) {
+      showToast(`4 valid referrals required (${validRefs}/4).`);
+      openWithdrawRefModal(validRefs);
+      return;
+    }
     if (Date.now() < WITHDRAW_OPEN_DATE) {
-      showToast('Withdraw option opens on 19 December 2026!');
+      showToast('Withdrawals open on 19 December 2026.');
       return;
     }
     if (!userData.walletAddress) {
-      openWalletModal('Trust Wallet');
+      showToast('Please connect your wallet address first.');
+      openWalletModal('Bitget Wallet');
       return;
     }
-    if (userData.balance < 50 || userData.referrals < 3) {
-      showToast('Goal required: 50 ASTER & 3 Referrals');
+    if (Number(userData.balance || 0) < 50) {
+      showToast('Minimum balance of 50 ASTER required.');
       return;
     }
-    showToast('Withdrawal request submitted!');
+    showToast('Withdrawal request submitted.');
   }
 
   function copyContract() {
     navigator.clipboard.writeText('ASTERYpc2EhivYWSbtuWPuCMdXtZGmHwtH93NqYVw45Z');
-    showToast('Contract address copied!');
+    showToast('Contract address copied.');
   }
 
   // 10. Navigation & Toast
@@ -1613,7 +1936,7 @@
     const t = document.getElementById('toast');
     t.innerText = msg;
     t.style.display = 'block';
-    setTimeout(() => { t.style.display = 'none'; }, 2500);
+    setTimeout(() => { t.style.display = 'none'; }, 2600);
   }
 
   initUser();
